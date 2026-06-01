@@ -1,0 +1,28 @@
+services:
+  app:
+    build: .
+    container_name: credit_risk_platform
+    ports:
+      - "8501:8501"
+    env_file:
+      # Optional: copy .env.example to .env to customise (LLM key, thresholds…).
+      # The stack still runs with no .env thanks to the defaults below.
+      - path: .env
+        required: false
+    environment:
+      # Safe defaults so the stack runs with no .env file.
+      DATA_DIR: /app/data
+      MODELS_DIR: /app/models
+      DB_PATH: /app/data/credit_risk.db
+      # ---- Talk-to-Data LLM (optional) ----
+      # Leave LLM_API_KEY empty to use the offline query fallback.
+      # Works with any OpenAI-compatible API (OpenAI, Groq, OpenRouter, ...).
+      LLM_API_KEY: "${LLM_API_KEY:-}"
+      LLM_BASE_URL: "${LLM_BASE_URL:-https://api.openai.com/v1}"
+      LLM_MODEL: "${LLM_MODEL:-gpt-4o-mini}"
+    volumes:
+      # Persist data + trained artifacts; drop real Kaggle CSVs into ./data
+      # to override the synthetic sample.
+      - ./data:/app/data
+      - ./models:/app/models
+    restart: unless-stopped

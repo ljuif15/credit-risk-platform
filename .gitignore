@@ -1,0 +1,29 @@
+# Datasets (real Kaggle data must not be committed)
+data/*.csv
+data/*.db
+!data/.gitkeep
+
+# Model artifacts
+models/*.pkl
+models/*.joblib
+models/*.json
+!models/.gitkeep
+
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Streamlit
+.streamlit/secrets.toml
