@@ -170,6 +170,22 @@ credit team auditable policy that is consistent with the ML model, e.g.:
 > THEN risk = High (34.7% historical default, 14.3% of book)*
 
 ---
+## 🧭 Major design decisions
+
+A brief note on the key choices made and why:
+
+- **Streamlit for the UI.** Python-native, so the whole stack is one language; lets a multi-section data app be built quickly without a separate frontend.
+- **LightGBM with a scikit-learn fallback.** Best-in-class for tabular credit data, but degrades gracefully to `HistGradientBoostingClassifier` if LightGBM can't be installed — the app never hard-fails on a dependency.
+- **Class imbalance via `scale_pos_weight`, not resampling.** Preserves the real data distribution while calibrating the decision boundary; paired with a recall-favouring 0.20 threshold because missing a defaulter costs more than a false alarm.
+- **Threshold-independent metrics (ROC-AUC / PR-AUC / KS), never accuracy** — accuracy is misleading at ~16% positives.
+- **SQLite for talk-to-data.** Zero-config, single-file, ships in the container; enough for the demo and keeps the deployment to one service.
+- **NL→SQL with an independent safety gate.** The LLM only proposes SQL; a separate validator (SELECT-only, single statement, `EXPLAIN` column check, read-only connection, enforced LIMIT) decides what actually runs — defence in depth against unsafe or hallucinated queries.
+- **Optional LLM with an offline fallback.** A deterministic keyword router answers the core questions with no API key, so the demo always works; supply a key (OpenAI-compatible, e.g. Groq) for open-ended natural language.
+- **Surrogate-tree rules for explainability at the policy level.** A shallow tree mimics the model and is read out as IF/THEN rules with real default rates — auditable credit policy consistent with the ML model.
+- **Synthetic data bundled, real Kaggle data auto-detected.** The ~700 MB Kaggle set needs a login and can't be committed, so a schema-matching synthetic generator makes the repo runnable out-of-the-box; drop real CSVs into `./data/` and they take over automatically.
+- **Self-bootstrapping container.** First boot trains the model if no artifacts exist, so `docker-compose up --build` is genuinely one command.
+
+---
 
 ## 📁 Project structure
 
@@ -222,13 +238,4 @@ credit_risk_platform/
 
 ---
 
-## 🧾 Evaluation-criteria mapping
 
-| Criterion | Weight | Addressed by |
-|-----------|:------:|--------------|
-| ML model & scoring | 30% | `src/ml/train.py`, `predict.py`, `evaluate.py` |
-| LLM / talk-to-data | 25% | `src/talk_to_data/*` |
-| EDA | 15% | `notebooks/eda.*`, UI tab 1 |
-| Prompt optimization & hallucination control | 15% | `prompt_templates.py`, `query_runner.py` |
-| Dockerization | 10% | `Dockerfile`, `docker-compose.yml` |
-| Documentation | 5% | this README + `documents/project_presentation.pdf` |
